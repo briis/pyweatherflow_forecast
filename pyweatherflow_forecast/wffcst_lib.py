@@ -19,6 +19,14 @@ from .const import (
     WEATHERFLOW_FORECAST_URL,
     WEATHERFLOW_SENSOR_URL,
     WEATHERFLOW_STATION_URL,
+    WEATHERFLOW_STATS_URL,
+    STATS_DATE,
+    STATS_PRECIP_ACCUM,
+    STATS_PRECIP_ACCUM_FINAL,
+    STATS_RECORD_COUNT,
+    STATS_SOLAR_RADIATION_AVG,
+    STATS_TEMP_HIGH,
+    STATS_TEMP_LOW,
 )
 from .data import (
     WeatherFlowDeviceData,
@@ -27,6 +35,7 @@ from .data import (
     WeatherFlowForecastHourly,
     WeatherFlowSensorData,
     WeatherFlowStationData,
+    WeatherFlowYearStatsData,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -238,6 +247,18 @@ class WeatherFlow:
         station_data = _get_station(json_data)
         self._station_data = station_data
         return station_data
+
+    def get_year_stats(self, year: int | None = None) -> WeatherFlowYearStatsData | None:
+        """Return statistics for a calendar year. Default is the year of the latest observation."""
+        api_url = f"{WEATHERFLOW_STATS_URL}{self._station_id}?token={self._api_token}"
+        json_data = self._api.api_request(api_url)
+        return _get_year_stats(json_data, year)
+
+    async def async_get_year_stats(self, year: int | None = None) -> WeatherFlowYearStatsData | None:
+        """Return statistics for a calendar year. Default is the year of the latest observation."""
+        api_url = f"{WEATHERFLOW_STATS_URL}{self._station_id}?token={self._api_token}"
+        json_data = await self._api.async_api_request(api_url)
+        return _get_year_stats(json_data, year)
 
 
 def _get_offline_sensor_data(voltage: float) -> list[WeatherFlowSensorData]:
@@ -604,3 +625,125 @@ def _get_device_data(api_result: dict, device_id: int) -> float:
 
     return device_data
 
+
+
+def _stats_value(row: list, index: int) -> Any:
+    """Return a value from a stats row, or None if the row is too short."""
+    return row[index] if len(row) > index else None
+
+
+def _stats_precip(row: list) -> float | None:
+    """Return the precipitation for a day, preferring the Rain Check (final) value."""
+    value = _stats_value(row, STATS_PRECIP_ACCUM_FINAL)
+    if value is None:
+        value = _stats_value(row, STATS_PRECIP_ACCUM)
+    return value
+
+
+# pylint: disable=R0914, R0912, W0212, R0915
+def _get_year_stats(api_result: dict, year: int | None = None) -> WeatherFlowYearStatsData | None:
+    """Return WeatherFlowYearStatsData calculated from the stats_day rows of the stats endpoint."""
+
+    if api_result is None:
+        return None
+
+    days = [
+        row for row in api_result.get("stats_day") or []
+        if isinstance(row, list) and row and isinstance(row[STATS_DATE], str)
+    ]
+    if not days:
+        _LOGGER.debug("No daily statistics returned from the stats endpoint.")
+        return None
+
+    if year is None:
+        last_day = api_result.get("last_ob_day_local") or max(row[STATS_DATE] for row in days)
+        year = int(last_day[:4])
+
+    prefix = f"{year}-"
+    days = sorted((row for row in days if row[STATS_DATE].startswith(prefix)), key=lambda row: row[STATS_DATE])
+    if not days:
+        return None
+
+    observations = 0
+    temp_high = temp_high_date = None
+    temp_low = temp_low_date = None
+    swing = swing_date = None
+    precipitation = 0.0
+    precip_found = False
+    rain_days = 0
+    wettest = wettest_date = None
+    solar_wh = 0.0
+    solar_found = False
+
+    best_run = 0
+    best_start = best_end = None
+    run_start = None
+    run_end = None
+
+    for row in days:
+        date = row[STATS_DATE]
+        high = _stats_value(row, STATS_TEMP_HIGH)
+        low = _stats_value(row, STATS_TEMP_LOW)
+        count = _stats_value(row, STATS_RECORD_COUNT)
+        solar = _stats_value(row, STATS_SOLAR_RADIATION_AVG)
+        precip = _stats_precip(row)
+
+        if count is not None:
+            observations += int(count)
+
+        if high is not None and (temp_high is None or high > temp_high):
+            temp_high, temp_high_date = high, date
+        if low is not None and (temp_low is None or low < temp_low):
+            temp_low, temp_low_date = low, date
+        if high is not None and low is not None:
+            day_swing = high - low
+            if swing is None or day_swing > swing:
+                swing, swing_date = day_swing, date
+
+        if precip is not None:
+            precip_found = True
+            precipitation += precip
+            if precip > 0:
+                rain_days += 1
+            if wettest is None or precip > wettest:
+                wettest, wettest_date = precip, date
+
+        if solar is not None:
+            solar_found = True
+            # Daily average W/m² over 24 hours gives Wh/m² for the day
+            solar_wh += solar * 24
+
+        # Longest run without frost. Days missing from the data do not break a run.
+        if low is None:
+            continue
+        if low > 0:
+            if run_start is None:
+                run_start = date
+            run_end = date
+            run_days = (datetime.date.fromisoformat(run_end) - datetime.date.fromisoformat(run_start)).days + 1
+            if run_days > best_run:
+                best_run, best_start, best_end = run_days, run_start, run_end
+        else:
+            run_start = run_end = None
+
+    return WeatherFlowYearStatsData(
+        year,
+        days[0][STATS_DATE],
+        days[-1][STATS_DATE],
+        observations,
+        len(days),
+        temp_high,
+        temp_high_date,
+        temp_low,
+        temp_low_date,
+        None if swing is None else round(swing, 1),
+        swing_date,
+        round(precipitation, 1) if precip_found else None,
+        rain_days if precip_found else None,
+        wettest,
+        wettest_date,
+        round(solar_wh / 1000, 1) if solar_found else None,
+        best_run,
+        best_start,
+        best_end,
+    )

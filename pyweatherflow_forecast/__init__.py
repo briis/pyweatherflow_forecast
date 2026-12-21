@@ -15,9 +15,10 @@ from pyweatherflow_forecast.data import (
     WeatherFlowForecastHourly,
     WeatherFlowSensorData,
     WeatherFlowStationData,
+    WeatherFlowYearStatsData,
 )
 
 __title__ = "pyweatherflow_forecast"
-__version__ = "1.2.1"
+__version__ = "1.3.0"
 __author__ = "briis"
 __license__ = "MIT"

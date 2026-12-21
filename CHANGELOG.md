@@ -1,3 +1,12 @@
+## Release 1.3.0
+
+**Date**: `NOT RELEASED`
+
+### Changes
+
+- Added `get_year_stats()` and `async_get_year_stats()`, which read the station statistics endpoint (`/stats/station/{station_id}`) and return a `WeatherFlowYearStatsData` object for a calendar year: number of observations, highest and lowest temperature, biggest daily temperature swing, total precipitation, days with rain, wettest day, solar energy (kWh/m²) and the longest freeze-free period, each with its date. Default is the year of the latest observation.
+
+
 ## Release 1.2.1
 
 **Date**: `2026-07-02`

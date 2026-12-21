@@ -1012,3 +1012,146 @@ class WeatherFlowSensorData:
     def wind_lull(self) -> float:
         """Wind lull speed."""
         return self._wind_lull
+
+
+class WeatherFlowYearStatsData:
+    """Class to hold statistics for one calendar year, calculated from the daily station stats."""
+
+    # pylint: disable=R0913, R0902, R0914
+    def __init__(
+            self,
+            year: int,
+            first_day: str,
+            last_day: str,
+            observations: int,
+            observation_days: int,
+            temperature_high: float,
+            temperature_high_date: str,
+            temperature_low: float,
+            temperature_low_date: str,
+            temperature_swing: float,
+            temperature_swing_date: str,
+            precipitation: float,
+            rain_days: int,
+            wettest_day: float,
+            wettest_day_date: str,
+            solar_energy: float,
+            freeze_free_days: int,
+            freeze_free_start: str,
+            freeze_free_end: str,
+    ) -> None:
+        """Dataset constructor."""
+        self._year = year
+        self._first_day = first_day
+        self._last_day = last_day
+        self._observations = observations
+        self._observation_days = observation_days
+        self._temperature_high = temperature_high
+        self._temperature_high_date = temperature_high_date
+        self._temperature_low = temperature_low
+        self._temperature_low_date = temperature_low_date
+        self._temperature_swing = temperature_swing
+        self._temperature_swing_date = temperature_swing_date
+        self._precipitation = precipitation
+        self._rain_days = rain_days
+        self._wettest_day = wettest_day
+        self._wettest_day_date = wettest_day_date
+        self._solar_energy = solar_energy
+        self._freeze_free_days = freeze_free_days
+        self._freeze_free_start = freeze_free_start
+        self._freeze_free_end = freeze_free_end
+
+    @property
+    def year(self) -> int:
+        """Calendar year the statistics cover."""
+        return self._year
+
+    @property
+    def first_day(self) -> str:
+        """First local day (YYYY-MM-DD) with data in the year."""
+        return self._first_day
+
+    @property
+    def last_day(self) -> str:
+        """Last local day (YYYY-MM-DD) with data in the year."""
+        return self._last_day
+
+    @property
+    def observations(self) -> int:
+        """Number of observations recorded in the year."""
+        return self._observations
+
+    @property
+    def observation_days(self) -> int:
+        """Number of days with observations in the year."""
+        return self._observation_days
+
+    @property
+    def temperature_high(self) -> float:
+        """Highest temperature (°C) of the year."""
+        return self._temperature_high
+
+    @property
+    def temperature_high_date(self) -> str:
+        """Date (YYYY-MM-DD) of the highest temperature."""
+        return self._temperature_high_date
+
+    @property
+    def temperature_low(self) -> float:
+        """Lowest temperature (°C) of the year."""
+        return self._temperature_low
+
+    @property
+    def temperature_low_date(self) -> str:
+        """Date (YYYY-MM-DD) of the lowest temperature."""
+        return self._temperature_low_date
+
+    @property
+    def temperature_swing(self) -> float:
+        """Biggest difference (°C) between high and low on the same day."""
+        return self._temperature_swing
+
+    @property
+    def temperature_swing_date(self) -> str:
+        """Date (YYYY-MM-DD) of the biggest temperature swing."""
+        return self._temperature_swing_date
+
+    @property
+    def precipitation(self) -> float:
+        """Total precipitation (mm) of the year."""
+        return self._precipitation
+
+    @property
+    def rain_days(self) -> int:
+        """Number of days with precipitation."""
+        return self._rain_days
+
+    @property
+    def wettest_day(self) -> float:
+        """Precipitation (mm) on the wettest day."""
+        return self._wettest_day
+
+    @property
+    def wettest_day_date(self) -> str:
+        """Date (YYYY-MM-DD) of the wettest day."""
+        return self._wettest_day_date
+
+    @property
+    def solar_energy(self) -> float:
+        """Solar energy received (kWh/m²) during the year."""
+        return self._solar_energy
+
+    @property
+    def freeze_free_days(self) -> int:
+        """Longest run of days where the temperature stayed above 0 °C."""
+        return self._freeze_free_days
+
+    @property
+    def freeze_free_start(self) -> str:
+        """First day (YYYY-MM-DD) of the longest freeze-free run."""
+        return self._freeze_free_start
+
+    @property
+    def freeze_free_end(self) -> str:
+        """Last day (YYYY-MM-DD) of the longest freeze-free run."""
+        return self._freeze_free_end
