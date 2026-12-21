@@ -17,6 +17,7 @@ from pyweatherflow_forecast import (
     WeatherFlowStationData,
     WeatherFlowForecastData,
     WeatherFlowSensorData,
+    WeatherFlowYearStatsData,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -42,6 +43,22 @@ async def main() -> None:
         print("DEVICE ID: ", station_data.device_id)
         print("FIRMWARE: ", station_data.firmware_revision)
         print("SERIAL: ", station_data.serial_number)
+
+    except Exception as err:
+        print(err)
+
+    try:
+        year_stats: WeatherFlowYearStatsData = await weatherflow.async_get_year_stats()
+        print("###########################################")
+        print("YEAR: ", year_stats.year, year_stats.first_day, "-", year_stats.last_day)
+        print("OBSERVATIONS: ", year_stats.observations, "over", year_stats.observation_days, "days")
+        print("HOTTEST: ", year_stats.temperature_high, year_stats.temperature_high_date)
+        print("COLDEST: ", year_stats.temperature_low, year_stats.temperature_low_date)
+        print("BIGGEST SWING: ", year_stats.temperature_swing, year_stats.temperature_swing_date)
+        print("RAINFALL: ", year_stats.precipitation, "mm,", year_stats.rain_days, "days with rain")
+        print("WETTEST DAY: ", year_stats.wettest_day, year_stats.wettest_day_date)
+        print("SUNSHINE: ", year_stats.solar_energy, "kWh/m2")
+        print("FREEZE-FREE: ", year_stats.freeze_free_days, year_stats.freeze_free_start, "-", year_stats.freeze_free_end)
 
     except Exception as err:
         print(err)

@@ -141,5 +141,20 @@ asyncio.run(main())
 
 ```
 
+## Year statistics
+
+`async_get_year_stats(year=None)` (and the sync `get_year_stats`) reads the station statistics endpoint and returns a `WeatherFlowYearStatsData` object for one calendar year. Without `year` it uses the year of the latest observation. All values are metric (°C, mm, kWh/m²) and dates are local `YYYY-MM-DD` strings.
+
+| Property | Description |
+| --- | --- |
+| `observations`, `observation_days` | Number of observations and number of days with data |
+| `temperature_high`, `temperature_high_date` | Highest temperature and its date |
+| `temperature_low`, `temperature_low_date` | Lowest temperature and its date |
+| `temperature_swing`, `temperature_swing_date` | Biggest difference between high and low on the same day |
+| `precipitation`, `rain_days` | Total precipitation and number of days with precipitation |
+| `wettest_day`, `wettest_day_date` | Precipitation on the wettest day and its date |
+| `solar_energy` | Solar energy received, from the daily average solar radiation |
+| `freeze_free_days`, `freeze_free_start`, `freeze_free_end` | Longest run of days with a low above 0 °C |
+
 ## Contribution
 If you want to contribute you can use devcontainers in vscode for easiest setup. Please see [instructions here](.devcontainer/README.md)
